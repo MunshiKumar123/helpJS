@@ -1,0 +1,253 @@
+=============================== 🔧 Installation & Setup Commands ===============================
+
+---------- installation node on sever ----------
+chmod 777 automate.sh
+./automate.sh
+source ~/.bashrc (for pm2)
+lsof -i:8085
+kill -9 (code)
+
+---------- for pm2 ----------
+pm2 stop all
+pm2 delete all
+pm2 restart all
+pm2 start all
+pm2 start index.js --max-memory-restart 100M
+pm2 save
+
+---------------- admin panel permission -----------------
+chmod -R 777 storage/
+chmod -R 777 bootstrap/
+
+------------- if node install faild -----------------
+cd /tmp
+curl -fsSLO https://nodejs.org/dist/v14.21.3/node-v14.21.3-linux-x64.tar.xz
+tar -xJf node-v14.21.3-linux-x64.tar.xz -C /usr/local --strip-components=1
+rm -f /tmp/node-v14.21.3-linux-x64.tar.xz
+node -v && npm -v
+----------------------------------------------------------- 
+
+
+---------- run for local ----------
+nodemon index.js
+---------- permission for screen blank agent panel or borowser empty----------
+cd /etc/httpd/conf/
+ls
+nano httpd.conf
+systemctl restart httpd
+
+---------------- apache server restart ----------------
+CentOS => systemctl restart httpd,
+apache => systemctl restart apache2,
+
+=============================== Permission ===============================
+---------------- server connect for vs code ----------------
+ssh -p 2030 root@192.168.1.188 -A
+---------------- port allow ----------------
+sudo systemctl status firewalld
+sudo systemctl start firewalld
+sudo firewall-cmd --permanent --add-port=8085/tcp
+sudo firewall-cmd --reload
+sudo firewall-cmd --list-ports
+---------------- nodemodule space incrase ----------------
+sudo sysctl fs.inotify.max_user_watches=524288
+sudo sysctl -p
+ 
+============================= UBUNTU PORT CHECKING & TROUBLESHOOTING GUIDE =============================
+---------------- Ubuntu me UFW firewall ka status: ----------------
+sudo ufw status
+---------------- PORT 8085 FIREWALL ME ALLOW KARNA ----------------
+sudo ufw allow 8085/tcp
+
+=============================== htaccess ===============================
+---------- without folder ----------
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteBase /
+
+RewriteRule ^index\.html$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.html [L]
+</IfModule>
+
+---------- with folder ----------
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /Admin/
+
+    RewriteRule ^index\.html$ - [L]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule . /Admin/index.html [L]
+  </IfModule>
+
+---------- env set for devlopment ----------
+1. public inside folder create env.js
+2. window._env_ = {
+    REACT_APP_API_BASE_URL: "http://192.168.1.247/admin_panel/api/"
+}; 
+3. add in index.html <script src="/env.js"></script>
+4. env insert in direct api url export const APIURL =
+    typeof window !== "undefined" && window._env_?.REACT_APP_API_BASE_URL
+        ? window._env_.REACT_APP_API_BASE_URL
+        : process.env.REACT_APP_API_BASE_URL;
+5. npm name "react-inject-env": "^2.1.0",
+
+
+
+---------- How to clear ram space in ubantu ----------
+free -h 
+sudo sh -c 'echo 3 > /proc/sys/vm/drop_caches'
+
+---------- How to Content-Security-Policy (CSP) set on apache server--------------------------------------------
+sudo nano /etc/apache2/sites-available/krudracx-knexus.conf
+systemctl restart apache2
+
+----------old -------------
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://192.168.1.163:8085 https://192.168.0.200:8089 wss:; frame-src 'self' https://192.168.0.200:8089; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+---------- new -------------
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' http://192.168.2.200; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://192.168.2.200:8085 https://192.168.2.200:8089 wss:; frame-src 'self' https://192.168.2.200:8089; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+
+---------------------- for welcome page ----------------------
+
+<Directory /var/www/html/knexus>
+        Options Indexes FollowSymLinks MultiViews
+        AllowOverride All
+        Require all granted
+    </Directory>
+    
+    <Directory /var/www/html/knexus/Agent>
+        Options Indexes FollowSymLinks MultiViews
+        AllowOverride All
+        Require all granted
+    </Directory>
+    
+    <Directory /var/www/html/knexus/Admin>
+        Options Indexes FollowSymLinks MultiViews
+        AllowOverride All
+        Require all granted
+    </Directory>
+---------------------------------------------------------------
+
+==================================== Complete Apache reset — all-in-one run on putty ====================================
+1 ------------------------------------------------------------------------------------------------------------
+apt-get update && apt-get install --reinstall krudracx-asterisk-conf
+2 ------------------------------------------------------------------------------------------------------------
+a2dissite 000-default default-ssl 2>/dev/null || true
+a2enmod ssl rewrite headers proxy proxy_http
+a2ensite krudracx-knexus
+python3 -c "
+lines=open('/etc/apache2/ports.conf').readlines()
+seen=set();out=[]
+for l in lines:
+    s=l.strip()
+    if s.startswith('Listen'):
+        if s not in seen: seen.add(s);out.append(l)
+    else: out.append(l)
+open('/etc/apache2/ports.conf','w').writelines(out)
+print('ports.conf fixed')"
+apache2ctl configtest && systemctl restart apache2
+curl -sk https://$(cat /etc/krudracx/server_ip)/ -o /dev/null -w "HTTP: %{http_code}\n"
+3 - -----------------------------------------
+SERVER_IP=$(cat /etc/krudracx/server_ip)
+AMI=$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 24)
+mysql -ucron -pkrudracron@123 asterisk -e "
+  UPDATE servers SET
+    ASTmgrSECRET='${AMI}',ASTmgrSECRETsend='${AMI}',
+    ASTmgrSECRETlisten='${AMI}',ASTmgrSECRETupdate='${AMI}'
+  WHERE server_ip='${SERVER_IP}';"
+sed -i "s/secret = vs123/secret = ${AMI}/g
+        s/secret = test/secret = ${AMI}/g" /etc/asterisk/manager.conf
+asterisk -rx "manager reload" 2>/dev/null
+echo "AMI secret updated: ${AMI:0:4}**"
+4 -------------------------------------------------------------------------------
+rm -rf /var/lib/asterisk/agi-bin
+ln -sf /usr/share/asterisk/agi-bin /var/lib/asterisk/agi-bin
+echo "AGI count: $(ls /var/lib/asterisk/agi-bin/ | wc -l)"
+5------------------------------------------------------------------------------------
+mysql -ucron -pkrudracron@123 asterisk -e "INSERT IGNORE INTO system_settings (version, install_date, first_login_trigger) VALUES ('10.0.1', CURDATE(), 'Y');"
+
+6------------------------------------------------------------------------------------
+sed -i "0,/VirtualHost \*:443/{s/VirtualHost \*:443/VirtualHost *:80/}" /etc/apache2/sites-enabled/krudracx-knexus.conf
+apache2ctl configtest && systemctl restart apache2
+curl -sk https://$(cat /etc/krudracx/server_ip)/ -o /dev/null -w "HTTP: %{http_code}\n"
+---------------------------------------------------------------------------------------------------------------------------------
+----------------------------------- create phone extenstion  -----------------------------------
+knexus-phone-manager
+-------------------------------------------------------------------------------------------------
+
+------------------------------ find file any dir on server --------------------------------------------------
+sudo find / -iname "*knexus-phone-manager*" 2>/dev/null
+----------------------------------------------------------------------------------------------------------------
+
+------------------------------ if system setting table data empty then run script --------------------------------------------------
+mysql -ucron -pkrudracron@123 asterisk -e "INSERT IGNORE INTO system_settings (version, install_date, first_login_trigger) VALUES ('10.0.1', CURDATE(), 'Y');"
+----------------------------------------------------------------------------------------------------------------
+
+-------------------- sftp --------------------------
+----------- sftp file stop -----------
+rout => /opt/sbi_node
+systemctl stop sbi-upload.timer sbi-export.timer
+ systemctl disable sbi-upload.timer sbi-export.timer
+ rm -f /etc/systemd/system/sbi-*.{service,timer}
+ systemctl daemon-reload
+----------------- start sftp file ------------------
+./setup-sbi-services.sh
+-----------------------------------------------------
+
+------------ show license ------------
+asterisk -rx"sip show peers"
+---------------------------------------
+
+---------------- for alternate call --------------------
+mysql -u root asterisk -e "
+ALTER TABLE vicidial_list
+  ADD COLUMN IF NOT EXISTS alt_dial VARCHAR(6) DEFAULT 'NONE',
+  ADD COLUMN IF NOT EXISTS alt_dial_sec INT(10) NOT NULL DEFAULT 0;
+SELECT 'Done' as result;"
+-------------------------------------------------------------------
+
+--------------- forceful AST_VDhopper.pl run ---------------
+ /usr/share/astguiclient/AST_VDhopper.pl --debug
+--------------- ---------------------------------------------
+
+------------------- sql table repair -----------------------------
+REPAIR TABLE `asterisk`.`vicidial_list`;
+------------------------------------------------------------------
+
+----------------- report increase size -----------------
+nano /etc/php/8.1/apache2/php.ini
+memory_limit = 1024M
+upload_max -> 50M
+--------------------------------------------------------
+========== all table check for crash table ==========
+-------------- check table crash --------------
+mysqlcheck -u root -p --check asterisk
+-------------- repair table crash --------------
+mysqlcheck -u root -p --repair asterisk
+------------------------------------------------------------------
+
+--------------------- manual sftp file uplod --------------------
+1. cd /opt/sbi_node
+2. node sbi_sftp_upload.js
+-----------------------------------------------------------------
+
+----------------------- connection increase -----------------------
+ 1. mysql -u custom -p
+ 2. show variables LIKE 'max_connections';
+ 3. set global  max_connections=2500;
+ ----------------------------------------------------------------------
+
+------------------script log check -----------------------
+cat /var/log/krudracx-db-maintain.log
+---------------------------------------------------------
+
+---------------- reset ssl after install ---------------------------
+1. grep -n "VirtualHost" /etc/apache2/sites-enabled/krudracx-knexus.conf
+2. sed -i '0,/<VirtualHost \*:443>/{s/<VirtualHost \*:443>/<VirtualHost *:80>/}' \
+  /etc/apache2/sites-enabled/krudracx-knexus.conf
+3. apache2ctl configtest && systemctl restart apache2
+4. curl -sk https://$(cat /etc/krudracx/server_ip)/ -o /dev/null -w "HTTP: %{http_code}\n"
+----------------------------------------------------------------------------
